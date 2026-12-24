@@ -131,6 +131,54 @@ describe('given a default OneTimePasswordField', () => {
   });
 });
 
+describe('given a read-only OneTimePasswordField', () => {
+  let inputs: HTMLInputElement[];
+  let user: UserEvent;
+  const onValueChange = vi.fn();
+
+  afterEach(cleanup);
+
+  beforeEach(() => {
+    onValueChange.mockClear();
+    user = userEvent.setup();
+    render(
+      <OneTimePasswordField.Root readOnly defaultValue="1234" onValueChange={onValueChange}>
+        <OneTimePasswordField.Input />
+        <OneTimePasswordField.Input />
+        <OneTimePasswordField.Input />
+        <OneTimePasswordField.Input />
+        <OneTimePasswordField.Input />
+        <OneTimePasswordField.Input />
+        <OneTimePasswordField.HiddenInput name="code" />
+      </OneTimePasswordField.Root>,
+    );
+    inputs = screen.getAllByRole<HTMLInputElement>('textbox', { hidden: false });
+  });
+
+  it('should keep its value when a code is pasted', async () => {
+    await user.click(inputs[0]!);
+    await act(async () => await user.paste('987654'));
+    expect(getInputValues(inputs)).toBe('1,2,3,4,,');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('should keep its value when the clear shortcut is pressed in an empty input', async () => {
+    await user.click(inputs[4]!);
+    expect(document.activeElement).toBe(inputs[4]);
+    await user.keyboard('{Control>}{Backspace}{/Control}');
+    expect(getInputValues(inputs)).toBe('1,2,3,4,,');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('should keep its value when a character is typed next to an unselected one', async () => {
+    await user.click(inputs[0]!);
+    inputs[0]!.setSelectionRange(1, 1);
+    await user.keyboard('9');
+    expect(getInputValues(inputs)).toBe('1,2,3,4,,');
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+});
+
 function getInputValues(inputs: HTMLInputElement[]) {
   return inputs.map((input) => input.value).join(',');
 }

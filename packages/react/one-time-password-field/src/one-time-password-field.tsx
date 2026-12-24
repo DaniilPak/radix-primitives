@@ -517,6 +517,9 @@ const OneTimePasswordField = /* @__PURE__ */ React.forwardRef<
                   onPaste,
                   (event: React.ClipboardEvent<HTMLDivElement>) => {
                     event.preventDefault();
+                    if (readOnly) {
+                      return;
+                    }
                     const pastedValue = event.clipboardData.getData('text/plain');
                     dispatch({ type: 'PASTE', value: pastedValue });
                   },
@@ -819,6 +822,9 @@ const OneTimePasswordFieldInput = /* @__PURE__ */ React.forwardRef<
 
                       const isClearing = event.key === 'Clear' || event.metaKey || event.ctrlKey;
                       if (isClearing) {
+                        if (context.readOnly) {
+                          return;
+                        }
                         dispatch({ type: 'CLEAR', reason: 'Backspace' });
                       } else {
                         const element = event.currentTarget;
@@ -872,6 +878,7 @@ const OneTimePasswordFieldInput = /* @__PURE__ */ React.forwardRef<
                       focusInput(collection.from(element, 1)?.element);
                       return;
                     } else if (
+                      !context.readOnly &&
                       // input already has a value, but...
                       event.currentTarget.value &&
                       // the value is not selected
